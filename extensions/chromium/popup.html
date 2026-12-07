@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>BetterFDM v2</title>
+  <style>
+    body { width: 320px; margin: 0; padding: 14px; font-family: system-ui, sans-serif; background: #0b0f17; color: #e6edf7; }
+    h2 { margin: 0 0 10px; font-size: 1rem; }
+    label { display: block; margin-bottom: 8px; font-size: 0.8rem; color: #8b9bb4; }
+    input[type="text"], input[type="password"], input[type="url"] { width: 100%; box-sizing: border-box; padding: 6px 8px; margin-top: 3px; background: #131a26; color: #e6edf7; border: 1px solid #263248; border-radius: 6px; }
+    button { width: 100%; padding: 8px; margin-top: 6px; border: none; border-radius: 6px; background: #38bdf8; color: #05131f; font-weight: 700; cursor: pointer; }
+    button.sec { background: #192232; color: #e6edf7; border: 1px solid #263248; }
+    #status { margin-top: 8px; font-size: 0.8rem; color: #22c55e; }
+  </style>
+</head>
+<body>
+  <h2>BetterFDM v2 Companion</h2>
+  <label>Daemon URL
+    <input id="daemonUrl" type="text" value="http://127.0.0.1:47219" />
+  </label>
+  <label>Bearer Token (HTTP fallback)
+    <input id="token" type="password" placeholder="Optional if Native Host registered" />
+  </label>
+  <label><input id="useNativeHost" type="checkbox" checked /> Prefer Native Messaging Host</label>
+  <label><input id="interceptDownloads" type="checkbox" /> Auto-intercept browser downloads</label>
+  <button id="saveBtn">Save Settings</button>
+  <button id="openUiBtn" class="sec">Open WebUI Dashboard</button>
+  <hr style="border-color:#263248;margin:12px 0;" />
+  <label>Quick Enqueue URL
+    <input id="quickUrl" type="url" placeholder="https://..." />
+  </label>
+  <button id="sendBtn">Send to BetterFDM</button>
+  <div id="status"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

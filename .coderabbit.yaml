@@ -1,0 +1,20 @@
+language: en-US
+reviews:
+  profile: assertive
+  request_changes_workflow: false
+  high_level_summary: true
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - "!Cargo.lock"
+    - "!target/**"
+  path_instructions:
+    - path: "crates/core/src/security.rs"
+      instructions: >
+        Verify fail-closed URL origin checks, cross-platform filename sanitization
+        (including Windows reserved names with extensions like CON.txt), and Zip-Slip/Tar-Slip prevention.
+    - path: "crates/core/src/**"
+      instructions: >
+        Enforce `unsafe_code = "deny"`, bounded memory allocations, zero final-merge disk I/O invariants,
+        and race-free async concurrency.

@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BetterFDM v2 — Transfer Engine Dashboard</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+  <div id="auth-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <h1>BetterFDM v2</h1>
+      <p class="muted">Enter your 256-bit daemon Bearer token (from <code>auth.token</code> or <code>betterfdmd --print-token</code>).</p>
+      <form id="auth-form">
+        <input id="token-input" type="password" placeholder="Paste Bearer token..." autocomplete="off" required />
+        <button type="submit" class="btn primary">Connect to Daemon</button>
+      </form>
+      <p id="auth-error" class="error-text hidden"></p>
+    </div>
+  </div>
+
+  <div id="refresh-modal" class="overlay hidden">
+    <div class="modal-card">
+      <h2>Refresh Expired Link / Auth</h2>
+      <p class="muted">Supply a fresh presigned URL or headers for transfer <strong id="refresh-tid"></strong>. BetterFDM will verify the payload before resuming without losing progress.</p>
+      <form id="refresh-form">
+        <label>New URL (optional if only updating headers)
+          <input id="refresh-url" type="url" placeholder="https://..." />
+        </label>
+        <label>Headers (one per line: <code>Name: Value</code>)
+          <textarea id="refresh-headers" rows="3" placeholder="Authorization: Bearer ..."></textarea>
+        </label>
+        <div class="row-end">
+          <button type="button" id="refresh-cancel" class="btn">Cancel</button>
+          <button type="submit" class="btn primary">Verify &amp; Resume</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo-dot"></span>
+      <span>BetterFDM</span>
+      <span class="badge">v2.0</span>
+    </div>
+    <div class="top-metrics">
+      <div class="metric-pill"><span class="muted">Throughput</span> <strong id="hdr-speed">0.00 MB/s</strong></div>
+      <div class="metric-pill"><span class="muted">RTT Queue</span> <strong id="hdr-rtt">+0.0 ms</strong></div>
+      <div class="metric-pill"><span class="muted">Profile</span> <strong id="hdr-profile">Balanced</strong></div>
+      <div class="metric-pill"><span class="muted">WS</span> <strong id="hdr-ws" class="status-off">Disconnected</strong></div>
+      <button id="btn-logout" class="btn small">Lock</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="transfers">Transfers</button>
+    <button class="tab" data-tab="remote-zip">Remote ZIP</button>
+    <button class="tab" data-tab="rules">Smart Rules</button>
+    <button class="tab" data-tab="config">Config &amp; Schedules</button>
+    <button class="tab" data-tab="analytics">Analytics</button>
+  </nav>
+
+  <main class="container">
+    <section id="tab-transfers" class="tab-panel active">
+      <div class="grid-two">
+        <div class="card">
+          <h3>Enqueue Transfer / Delta-Sync</h3>
+          <form id="add-form" class="form-grid">
+            <input id="add-url" type="url" placeholder="https://example.com/archive.tar.zst" required />
+            <div class="row-2">
+              <input id="add-dir" type="text" placeholder="Output directory (optional)" />
+              <input id="add-name" type="text" placeholder="Filename override (optional)" />
+            </div>
+            <div class="row-3">
+              <select id="add-profile">
+                <option value="Balanced">Profile: Balanced (+25ms)</option>
+                <option value="Realtime">Profile: Realtime (+10ms)</option>
+                <option value="FullThrottle">Profile: FullThrottle</option>
+              </select>
+              <select id="add-extract">
+                <option value="none">Mode: Standard File</option>
+                <option value="stream_tar">Mode: Stream Tar (.zst/.gz)</option>
+                <option value="remote_zip">Mode: Remote ZIP Extract</option>
+              </select>
+              <input id="add-priority" type="number" placeholder="Priority (0)" />
+            </div>
+            <details class="advanced">
+              <summary>Advanced: Mirrors, Delta-Sync Seed &amp; Checksum</summary>
+              <div class="form-grid">
+                <input id="add-mirrors" type="text" placeholder="Mirrors (comma-separated URLs)" />
+                <div class="row-2">
+                  <input id="add-seed" type="text" placeholder="Delta seed local file path" />
+                  <input id="add-manifest" type="text" placeholder="Delta manifest URL or local path" />
+                </div>
+                <div class="row-2">
+                  <select id="add-hash-algo">
+                    <option value="">No checksum</option>
+                    <option value="Blake3">BLAKE3</option>
+                    <option value="Sha256">SHA-256</option>
+                  </select>
+                  <input id="add-hash-hex" type="text" placeholder="64-char hex digest" />
+                </div>
+              </div>
+            </details>
+            <div class="row-end">
+              <button type="submit" class="btn primary">Start Transfer</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Live Telemetry</h3>
+            <div class="btn-group">
+              <button id="btn-pause-all" class="btn small">Pause All</button>
+              <button id="btn-resume-all" class="btn small">Resume All</button>
+            </div>
+          </div>
+          <div class="spark-wrap">
+            <svg id="sparkline" viewBox="0 0 360 90" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="kpi-row">
+            <div><span class="muted">Active</span><strong id="kpi-active">0</strong></div>
+            <div><span class="muted">Queued</span><strong id="kpi-queued">0</strong></div>
+            <div><span class="muted">Global Cap</span><strong id="kpi-cap">Unlimited</strong></div>
+            <div><span class="muted">Schedule</span><strong id="kpi-sched">None</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Transfer Queue</h3>
+          <button id="btn-refresh-list" class="btn small">Refresh</button>
+        </div>
+        <div id="transfers-list" class="transfer-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-remote-zip" class="tab-panel">
+      <div class="card">
+        <h3>Remote ZIP Inspector (HTTP Range &le; 64 KiB Central Directory)</h3>
+        <form id="zip-inspect-form" class="row-inline">
+          <input id="zip-url" type="url" placeholder="https://example.com/release.zip" required />
+          <button type="submit" class="btn primary">Inspect</button>
+        </form>
+        <p id="zip-meta" class="muted"></p>
+        <div id="zip-controls" class="row-inline hidden">
+          <input id="zip-dir" type="text" placeholder="Output directory (optional)" />
+          <input id="zip-filter" type="text" placeholder="Filter entries..." />
+          <button id="zip-extract-btn" type="button" class="btn primary">Extract Selected</button>
+        </div>
+        <div id="zip-entries" class="table-wrap"></div>
+        <p id="zip-result" class="success-text"></p>
+      </div>
+    </section>
+
+    <section id="tab-rules" class="tab-panel">
+      <div class="card">
+        <h3>Create Smart Routing Rule</h3>
+        <form id="rule-form" class="form-grid">
+          <div class="row-3">
+            <input id="rule-name" type="text" placeholder="Rule name (e.g. Linux ISOs)" required />
+            <input id="rule-host" type="text" placeholder="Host glob (e.g. *.ubuntu.com)" />
+            <input id="rule-file" type="text" placeholder="Filename glob (e.g. *.iso)" />
+          </div>
+          <div class="row-3">
+            <input id="rule-subfolder" type="text" placeholder="Subfolder (e.g. ISOs)" />
+            <select id="rule-profile">
+              <option value="">Keep profile</option>
+              <option value="Balanced">Balanced</option>
+              <option value="Realtime">Realtime</option>
+              <option value="FullThrottle">FullThrottle</option>
+            </select>
+            <select id="rule-extract">
+              <option value="">Keep extraction mode</option>
+              <option value="stream_tar">stream_tar</option>
+              <option value="remote_zip">remote_zip</option>
+            </select>
+          </div>
+          <div class="row-end">
+            <button type="submit" class="btn primary">Add Rule</button>
+          </div>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Active Routing Rules</h3>
+        <div id="rules-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-config" class="tab-panel">
+      <div class="grid-two">
+        <div class="card">
+          <h3>Live Daemon Configuration</h3>
+          <form id="config-form" class="form-grid">
+            <label>Default Anti-Bufferbloat Profile
+              <select id="cfg-profile">
+                <option value="Balanced">Balanced (+25ms queue delay)</option>
+                <option value="Realtime">Realtime (+10ms gaming/calls)</option>
+                <option value="FullThrottle">FullThrottle (unthrottled)</option>
+              </select>
+            </label>
+            <label>Global Aggregate Rate Cap (MB/s, 0 = unlimited)
+              <input id="cfg-rate-mb" type="number" step="0.5" min="0" value="0" />
+            </label>
+            <label>Max Concurrent Transfers
+              <input id="cfg-conc" type="number" min="1" max="64" value="4" />
+            </label>
+            <div class="row-end">
+              <button type="submit" class="btn primary">Apply Live</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Add Bandwidth Schedule (UTC)</h3>
+          <form id="sched-form" class="form-grid">
+            <input id="sched-name" type="text" placeholder="Schedule name (e.g. Overnight Boost)" required />
+            <div class="row-2">
+              <label>Start (HH:MM) <input id="sched-start" type="text" value="23:00" required /></label>
+              <label>End (HH:MM) <input id="sched-end" type="text" value="07:00" required /></label>
+            </div>
+            <div class="row-2">
+              <select id="sched-profile">
+                <option value="FullThrottle">FullThrottle</option>
+                <option value="Balanced">Balanced</option>
+                <option value="Realtime">Realtime</option>
+              </select>
+              <input id="sched-rate-mb" type="number" step="0.5" min="0" placeholder="Cap MB/s (blank=unlimited)" />
+            </div>
+            <div class="row-end">
+              <button type="submit" class="btn primary">Add Schedule</button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Configured Schedules</h3>
+        <div id="schedules-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-analytics" class="tab-panel">
+      <div class="kpi-grid">
+        <div class="card kpi-card"><span class="muted">Total Transfers</span><strong id="st-total">0</strong></div>
+        <div class="card kpi-card"><span class="muted">Completed</span><strong id="st-done">0</strong></div>
+        <div class="card kpi-card"><span class="muted">Downloaded</span><strong id="st-bytes">0 B</strong></div>
+        <div class="card kpi-card"><span class="muted">Delta-Sync Saved</span><strong id="st-saved" class="accent">0 B</strong></div>
+      </div>
+      <div class="card">
+        <h3>Recent Audit Activity</h3>
+        <div id="events-list" class="events-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/assets/app.js"></script>
+</body>
+</html>

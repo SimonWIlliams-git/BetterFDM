@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "BetterFDM v2 Companion",
+  "version": "2.0.0",
+  "description": "Hand off downloads and refresh expired signed URLs directly in your local BetterFDM v2 daemon.",
+  "permissions": [
+    "downloads",
+    "contextMenus",
+    "storage",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:47219/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "BetterFDM v2 Companion"
+  }
+}

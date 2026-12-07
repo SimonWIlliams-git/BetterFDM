@@ -1,0 +1,15 @@
+/target/
+**/*.rs.bk
+*.pdb
+*.part
+*.db
+*.db-wal
+*.db-shm
+auth.token
+*.token
+.env
+.env.*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,30 @@
+[package]
+name = "betterfdm-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "betterfdm"
+path = "src/main.rs"
+
+[dependencies]
+betterfdm-core = { path = "../core" }
+betterfdm-proto = { path = "../proto" }
+clap = { workspace = true }
+futures-util = { workspace = true }
+indicatif = { workspace = true }
+reqwest = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tempfile = { workspace = true }
+tokio = { workspace = true }
+tokio-tungstenite = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+url = { workspace = true }
+
+[lints]
+workspace = true
