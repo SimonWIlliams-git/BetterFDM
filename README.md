@@ -20,6 +20,25 @@ A next-generation, open-source transfer engine written in **Rust** (`GPL-3.0-or-
 - `extensions/chromium`: Manifest V3 browser companion extension.
 - `docs/ARCHITECTURE.md` & `CHANGELOG.md`: Design overview and release history.
 
+## Install
+
+### Windows (PowerShell — Prebuilt Binary + SHA-256 Verification)
+```powershell
+irm https://raw.githubusercontent.com/SimonWIlliams-git/BetterFDM/main/scripts/install.ps1 | iex
+```
+
+### Linux & macOS (Prebuilt Binary + SHA-256 Verification)
+```sh
+curl -fsSL https://raw.githubusercontent.com/SimonWIlliams-git/BetterFDM/main/scripts/install.sh | sh
+```
+
+### Direct Downloads & Source Build
+- **Prebuilt Archives (`Windows x86_64`, `Linux x86_64`, `macOS arm64/x86_64`) + `SHA256SUMS.txt`:** [GitHub Releases](https://github.com/SimonWIlliams-git/BetterFDM/releases)
+- **From source with Cargo (Rust 1.85+):**
+  ```sh
+  cargo install --git https://github.com/SimonWIlliams-git/BetterFDM betterfdm-cli betterfdm-daemon
+  ```
+
 ## Quickstart
 
 ### Standalone Mode (No Daemon Required)
