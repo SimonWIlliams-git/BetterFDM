@@ -6,7 +6,7 @@ use std::sync::Arc;
 use bytes::Bytes;
 use flate2::read::GzDecoder;
 use futures_util::StreamExt;
-use ruzstd::StreamingDecoder;
+use ruzstd::decoding::StreamingDecoder;
 use tar::{Archive, EntryType};
 use tokio::sync::{mpsc, watch};
 
