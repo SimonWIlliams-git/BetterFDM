@@ -14,7 +14,7 @@ use crate::theme::{
     ACCENT_AMBER, ACCENT_CYAN, ACCENT_EMERALD, ACCENT_ROSE, BG_CARD, BG_DEEP, BG_ELEVATED,
     BG_SIDEBAR, BORDER_SUBTLE, TEXT_MUTED, TEXT_PRIMARY, apply_theme, card_frame, fmt_bytes,
     fmt_eta, fmt_speed, item_frame, open_in_file_manager, profile_description, profile_label,
-    state_badge,
+    state_badge, styled_input,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -457,16 +457,18 @@ impl BetterFdmApp {
 
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                let resp = ui.add_sized(
-                    Vec2::new((ui.available_width() - 210.0).max(200.0), 32.0),
-                    egui::TextEdit::singleline(&mut self.url_input)
-                        .hint_text("Paste any HTTP/HTTPS download link here..."),
+                let resp = styled_input(
+                    ui,
+                    &mut self.url_input,
+                    "Paste any HTTP/HTTPS download link here...",
+                    (ui.available_width() - 210.0).max(200.0),
+                    34.0,
                 );
                 let enter_pressed =
                     resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
 
                 if ui
-                    .add_sized(Vec2::new(82.0, 32.0), egui::Button::new("Folder..."))
+                    .add_sized(Vec2::new(82.0, 34.0), egui::Button::new("Folder..."))
                     .on_hover_text(format!("Save to: {}", self.output_dir))
                     .clicked()
                     && let Some(dir) = rfd::FileDialog::new()
@@ -483,7 +485,7 @@ impl BetterFdmApp {
                 )
                 .fill(ACCENT_CYAN)
                 .corner_radius(CornerRadius::same(8));
-                if ui.add_sized(Vec2::new(110.0, 32.0), dl_btn).clicked() || enter_pressed {
+                if ui.add_sized(Vec2::new(110.0, 34.0), dl_btn).clicked() || enter_pressed {
                     self.submit_quick_download(snap.runtime_config.default_profile);
                 }
             });
@@ -513,10 +515,12 @@ impl BetterFdmApp {
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     ui.label("Filename:");
-                    ui.add_sized(
-                        Vec2::new(200.0, 26.0),
-                        egui::TextEdit::singleline(&mut self.filename_override)
-                            .hint_text("Optional custom filename"),
+                    styled_input(
+                        ui,
+                        &mut self.filename_override,
+                        "Optional custom filename",
+                        200.0,
+                        28.0,
                     );
                     ui.checkbox(
                         &mut self.auto_extract_tar,
@@ -536,18 +540,22 @@ impl BetterFdmApp {
                             ui.selectable_value(&mut self.hash_algo_idx, 1, "BLAKE3");
                             ui.selectable_value(&mut self.hash_algo_idx, 2, "SHA-256");
                         });
-                    ui.add_sized(
-                        Vec2::new(ui.available_width().max(180.0), 26.0),
-                        egui::TextEdit::singleline(&mut self.hash_hex)
-                            .hint_text("Optional 64-char hex checksum for live verification"),
+                    styled_input(
+                        ui,
+                        &mut self.hash_hex,
+                        "Optional 64-char hex checksum for live verification",
+                        ui.available_width().max(180.0),
+                        28.0,
                     );
                 });
                 ui.horizontal(|ui| {
                     ui.label("Mirrors:   ");
-                    ui.add_sized(
-                        Vec2::new(ui.available_width().max(180.0), 26.0),
-                        egui::TextEdit::singleline(&mut self.mirrors_input)
-                            .hint_text("Optional comma-separated mirror URLs for faster racing"),
+                    styled_input(
+                        ui,
+                        &mut self.mirrors_input,
+                        "Optional comma-separated mirror URLs for faster racing",
+                        ui.available_width().max(180.0),
+                        28.0,
                     );
                 });
             }
@@ -812,10 +820,12 @@ impl BetterFdmApp {
             ui.add_space(8.0);
 
             ui.horizontal(|ui| {
-                ui.add_sized(
-                    Vec2::new((ui.available_width() - 125.0).max(200.0), 30.0),
-                    egui::TextEdit::singleline(&mut self.zip_url)
-                        .hint_text("https://example.com/archive.zip"),
+                styled_input(
+                    ui,
+                    &mut self.zip_url,
+                    "https://example.com/archive.zip",
+                    (ui.available_width() - 125.0).max(200.0),
+                    32.0,
                 );
                 let btn = egui::Button::new(
                     RichText::new("Inspect ZIP")
@@ -843,11 +853,7 @@ impl BetterFdmApp {
             ui.add_space(10.0);
             card_frame().show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.add_sized(
-                        Vec2::new(220.0, 28.0),
-                        egui::TextEdit::singleline(&mut self.zip_filter)
-                            .hint_text("Filter files..."),
-                    );
+                    styled_input(ui, &mut self.zip_filter, "Filter files...", 220.0, 30.0);
                     if ui.button("Select All").clicked() {
                         for e in &snap.zip_entries {
                             if self.zip_filter.is_empty()
@@ -947,10 +953,12 @@ impl BetterFdmApp {
 
             ui.horizontal(|ui| {
                 ui.label("Old local file:     ");
-                ui.add_sized(
-                    Vec2::new((ui.available_width() - 95.0).max(180.0), 28.0),
-                    egui::TextEdit::singleline(&mut self.delta_seed_path)
-                        .hint_text("Select your previous version file..."),
+                styled_input(
+                    ui,
+                    &mut self.delta_seed_path,
+                    "Select your previous version file...",
+                    (ui.available_width() - 95.0).max(180.0),
+                    30.0,
                 );
                 if ui.button("Browse...").clicked()
                     && let Some(p) = rfd::FileDialog::new().pick_file()
@@ -961,19 +969,23 @@ impl BetterFdmApp {
 
             ui.horizontal(|ui| {
                 ui.label("New file URL:       ");
-                ui.add_sized(
-                    Vec2::new(ui.available_width().max(200.0), 28.0),
-                    egui::TextEdit::singleline(&mut self.delta_url)
-                        .hint_text("https://example.com/release-v2.iso"),
+                styled_input(
+                    ui,
+                    &mut self.delta_url,
+                    "https://example.com/release-v2.iso",
+                    ui.available_width().max(200.0),
+                    30.0,
                 );
             });
 
             ui.horizontal(|ui| {
                 ui.label("Delta manifest:     ");
-                ui.add_sized(
-                    Vec2::new((ui.available_width() - 95.0).max(180.0), 28.0),
-                    egui::TextEdit::singleline(&mut self.delta_manifest)
-                        .hint_text("URL or local .bfdm-delta.json manifest"),
+                styled_input(
+                    ui,
+                    &mut self.delta_manifest,
+                    "URL or local .bfdm-delta.json manifest",
+                    (ui.available_width() - 95.0).max(180.0),
+                    30.0,
                 );
                 if ui.button("Browse...").clicked()
                     && let Some(p) = rfd::FileDialog::new()
@@ -986,9 +998,12 @@ impl BetterFdmApp {
 
             ui.horizontal(|ui| {
                 ui.label("Save to folder:     ");
-                ui.add_sized(
-                    Vec2::new((ui.available_width() - 95.0).max(180.0), 28.0),
-                    egui::TextEdit::singleline(&mut self.delta_out_dir),
+                styled_input(
+                    ui,
+                    &mut self.delta_out_dir,
+                    "",
+                    (ui.available_width() - 95.0).max(180.0),
+                    30.0,
                 );
                 if ui.button("Folder...").clicked()
                     && let Some(dir) = rfd::FileDialog::new()
@@ -1040,10 +1055,12 @@ impl BetterFdmApp {
             ui.add_space(8.0);
 
             ui.horizontal(|ui| {
-                ui.add_sized(
-                    Vec2::new((ui.available_width() - 220.0).max(180.0), 28.0),
-                    egui::TextEdit::singleline(&mut self.delta_index_file)
-                        .hint_text("Pick any local file to index..."),
+                styled_input(
+                    ui,
+                    &mut self.delta_index_file,
+                    "Pick any local file to index...",
+                    (ui.available_width() - 220.0).max(180.0),
+                    30.0,
                 );
                 if ui.button("Browse...").clicked()
                     && let Some(p) = rfd::FileDialog::new().pick_file()
@@ -1132,26 +1149,29 @@ impl BetterFdmApp {
 
             ui.add_space(10.0);
             ui.horizontal(|ui| {
-                ui.add_sized(
-                    Vec2::new(170.0, 28.0),
-                    egui::TextEdit::singleline(&mut self.rule_name).hint_text("Rule name"),
+                styled_input(ui, &mut self.rule_name, "Rule name", 170.0, 30.0);
+                styled_input(
+                    ui,
+                    &mut self.rule_filename,
+                    "File pattern (e.g. *.iso)",
+                    165.0,
+                    30.0,
                 );
-                ui.add_sized(
-                    Vec2::new(160.0, 28.0),
-                    egui::TextEdit::singleline(&mut self.rule_filename)
-                        .hint_text("File pattern (e.g. *.iso)"),
-                );
-                ui.add_sized(
-                    Vec2::new(160.0, 28.0),
-                    egui::TextEdit::singleline(&mut self.rule_host)
-                        .hint_text("Site (e.g. *.github.com)"),
+                styled_input(
+                    ui,
+                    &mut self.rule_host,
+                    "Site (e.g. *.github.com)",
+                    165.0,
+                    30.0,
                 );
             });
             ui.horizontal(|ui| {
-                ui.add_sized(
-                    Vec2::new(170.0, 28.0),
-                    egui::TextEdit::singleline(&mut self.rule_subfolder)
-                        .hint_text("Subfolder (e.g. ISOs)"),
+                styled_input(
+                    ui,
+                    &mut self.rule_subfolder,
+                    "Subfolder (e.g. ISOs)",
+                    170.0,
+                    30.0,
                 );
                 egui::ComboBox::from_id_salt("rule_extract_combo")
                     .selected_text(match self.rule_extract_idx {
@@ -1329,20 +1349,11 @@ impl BetterFdmApp {
                 });
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
-                    ui.add_sized(
-                        Vec2::new(150.0, 26.0),
-                        egui::TextEdit::singleline(&mut self.sched_name).hint_text("Schedule name"),
-                    );
+                    styled_input(ui, &mut self.sched_name, "Schedule name", 150.0, 28.0);
                     ui.label("From");
-                    ui.add_sized(
-                        Vec2::new(60.0, 26.0),
-                        egui::TextEdit::singleline(&mut self.sched_start),
-                    );
+                    styled_input(ui, &mut self.sched_start, "", 64.0, 28.0);
                     ui.label("to");
-                    ui.add_sized(
-                        Vec2::new(60.0, 26.0),
-                        egui::TextEdit::singleline(&mut self.sched_end),
-                    );
+                    styled_input(ui, &mut self.sched_end, "", 64.0, 28.0);
                     egui::ComboBox::from_id_salt("sched_profile_combo")
                         .selected_text(profile_label(self.sched_profile))
                         .show_ui(ui, |ui| {
@@ -1354,10 +1365,7 @@ impl BetterFdmApp {
                                 ui.selectable_value(&mut self.sched_profile, p, profile_label(p));
                             }
                         });
-                    ui.add_sized(
-                        Vec2::new(90.0, 26.0),
-                        egui::TextEdit::singleline(&mut self.sched_cap_mbps).hint_text("MB/s cap"),
-                    );
+                    styled_input(ui, &mut self.sched_cap_mbps, "MB/s cap", 92.0, 28.0);
                     if ui.button("Add").clicked() {
                         match (parse_hhmm(&self.sched_start), parse_hhmm(&self.sched_end)) {
                             (Ok(start_minute), Ok(end_minute)) => {
@@ -1480,16 +1488,13 @@ impl BetterFdmApp {
                 );
                 ui.add_space(8.0);
                 ui.label("Fresh URL:");
-                ui.add_sized(
-                    Vec2::new(410.0, 28.0),
-                    egui::TextEdit::singleline(&mut self.refresh_url)
-                        .hint_text("https://..."),
-                );
+                styled_input(ui, &mut self.refresh_url, "https://...", 410.0, 30.0);
                 ui.add_space(6.0);
                 ui.label("Optional updated headers (one per line: Name: Value):");
                 ui.add_sized(
                     Vec2::new(410.0, 64.0),
-                    egui::TextEdit::multiline(&mut self.refresh_headers),
+                    egui::TextEdit::multiline(&mut self.refresh_headers)
+                        .margin(Margin::symmetric(10, 6)),
                 );
                 ui.add_space(10.0);
                 ui.horizontal(|ui| {

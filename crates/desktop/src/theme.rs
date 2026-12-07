@@ -75,6 +75,24 @@ pub fn item_frame() -> egui::Frame {
         .inner_margin(Margin::same(12))
 }
 
+/// Renders a vertically centered, comfortably padded single-line text input.
+pub fn styled_input(
+    ui: &mut egui::Ui,
+    text: &mut String,
+    hint: &str,
+    width: f32,
+    height: f32,
+) -> egui::Response {
+    let mut edit = egui::TextEdit::singleline(text)
+        .vertical_align(egui::Align::Center)
+        .margin(Margin::symmetric(10, 6))
+        .min_size(egui::vec2(width, height));
+    if !hint.is_empty() {
+        edit = edit.hint_text(hint);
+    }
+    ui.add_sized(egui::vec2(width, height), edit)
+}
+
 /// Human-friendly label & color for each `TransferState`.
 #[must_use]
 pub const fn state_badge(state: TransferState) -> (&'static str, Color32) {
