@@ -1,10 +1,9 @@
-<#
+﻿<#
 .SYNOPSIS
-    Installs BetterFDM (betterfdm + betterfdmd) for the current Windows user with SHA-256 verification.
+    Installs BetterFDM (Desktop App + CLI + Daemon) for the current Windows user with SHA-256 verification
+    and creates a Start Menu shortcut for one-click launch.
 .EXAMPLE
     irm https://raw.githubusercontent.com/SimonWIlliams-git/BetterFDM/main/scripts/install.ps1 | iex
-.EXAMPLE
-    .\install.ps1 -Version v2.0.0 -ExtensionId <CHROME_EXTENSION_ID>
 #>
 [CmdletBinding()]
 param(
@@ -68,8 +67,12 @@ try {
     Expand-Archive -Path $ArchivePath -DestinationPath $ExtractDir -Force
 
     New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
-    Copy-Item (Join-Path $ExtractDir "betterfdm.exe") (Join-Path $InstallDir "betterfdm.exe") -Force
-    Copy-Item (Join-Path $ExtractDir "betterfdmd.exe") (Join-Path $InstallDir "betterfdmd.exe") -Force
+    foreach ($bin in @("BetterFDM.exe", "betterfdm.exe", "betterfdmd.exe")) {
+        $src = Join-Path $ExtractDir $bin
+        if (Test-Path $src) {
+            Copy-Item $src (Join-Path $InstallDir $bin) -Force
+        }
+    }
 
     $DataDir = Join-Path $env:LOCALAPPDATA "BetterFDM"
     $ExtSrc = Join-Path $ExtractDir "extensions\chromium"
@@ -93,11 +96,28 @@ try {
         Write-Host "Added $InstallDir to your user PATH." -ForegroundColor Green
     }
 
+    # Create Start Menu shortcut for the native Desktop App (BetterFDM.exe).
+    $DesktopExe = Join-Path $InstallDir "BetterFDM.exe"
+    if (Test-Path $DesktopExe) {
+        try {
+            $StartMenu = Join-Path ([Environment]::GetFolderPath("Programs")) "BetterFDM.lnk"
+            $Wsh = New-Object -ComObject WScript.Shell
+            $Shortcut = $Wsh.CreateShortcut($StartMenu)
+            $Shortcut.TargetPath = $DesktopExe
+            $Shortcut.WorkingDirectory = $InstallDir
+            $Shortcut.Description = "BetterFDM — High-Speed Rust Transfer Manager"
+            $Shortcut.Save()
+            Write-Host "Created Start Menu shortcut: BetterFDM" -ForegroundColor Green
+        } catch {
+            Write-Host "Note: could not create Start Menu shortcut ($_)." -ForegroundColor Yellow
+        }
+    }
+
     if ($ExtensionId) {
         $HostManifestPath = Join-Path $DataDir "com.betterfdm.host.json"
         $HostJson = @{
             name            = "com.betterfdm.host"
-            description     = "BetterFDM v2 Native Messaging Host"
+            description     = "BetterFDM Native Messaging Host"
             path            = (Join-Path $InstallDir "betterfdm.exe")
             type            = "stdio"
             allowed_origins = @("chrome-extension://$ExtensionId/")
@@ -116,9 +136,7 @@ try {
 
     Write-Host ""
     Write-Host "BetterFDM $Tag installed to $InstallDir" -ForegroundColor Green
-    Write-Host "Open a new terminal (or use this one) and run:" -ForegroundColor White
-    Write-Host "  betterfdmd --print-token   # Starts daemon + WebUI at http://127.0.0.1:47219/"
-    Write-Host "  betterfdm doctor           # Verifies installation & daemon status"
+    Write-Host "Press the Windows key and open 'BetterFDM' (or run BetterFDM.exe) to start!" -ForegroundColor White
 }
 finally {
     if (Test-Path $TempDir) {

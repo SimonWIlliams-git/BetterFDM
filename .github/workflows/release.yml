@@ -7,130 +7,166 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing release tag to build and upload binaries for (e.g. v2.0.0)"
+        description: "Existing release tag to build and upload binaries for (e.g. v2.1.0)"
         required: true
-        default: "v2.0.0"
+        default: "v2.1.0"
 
 permissions:
   contents: write
 
 jobs:
-  build:
-    name: Build (${{ matrix.target }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-            ext: zip
-            bin_ext: ".exe"
-          - os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-            ext: tar.gz
-            bin_ext: ""
-          - os: macos-latest
-            target: aarch64-apple-darwin
-            ext: tar.gz
-            bin_ext: ""
-          - os: macos-latest
-            target: x86_64-apple-darwin
-            ext: tar.gz
-            bin_ext: ""
-
+  build-windows:
+    name: Build (Windows x86_64)
+    runs-on: windows-latest
     steps:
       - name: Determine release tag
         id: meta
         shell: bash
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG="${{ github.event.inputs.tag }}"
+            echo "tag=${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT"
           else
-            TAG="${GITHUB_REF_NAME}"
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
           fi
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-
       - uses: actions/checkout@v4
         with:
           ref: ${{ steps.meta.outputs.tag }}
-
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
-
+          targets: x86_64-pc-windows-msvc
       - uses: Swatinem/rust-cache@v2
         with:
-          key: release-${{ matrix.target }}
-
+          key: release-win-x86_64
       - name: Build release binaries
-        run: cargo build --release --locked --target ${{ matrix.target }} --bin betterfdm --bin betterfdmd
-
-      - name: Package archive (Unix)
-        if: matrix.ext == 'tar.gz'
-        shell: bash
-        run: |
-          set -euo pipefail
-          STAGE="betterfdm-${{ steps.meta.outputs.tag }}-${{ matrix.target }}"
-          mkdir -p "${STAGE}/extensions"
-          cp "target/${{ matrix.target }}/release/betterfdm" "${STAGE}/"
-          cp "target/${{ matrix.target }}/release/betterfdmd" "${STAGE}/"
-          cp LICENSE README.md CHANGELOG.md "${STAGE}/"
-          cp -R extensions/chromium "${STAGE}/extensions/"
-          tar -czf "${STAGE}.tar.gz" "${STAGE}"
-
-      - name: Package archive (Windows)
-        if: matrix.ext == 'zip'
+        run: cargo build --release --locked --target x86_64-pc-windows-msvc --bin BetterFDM --bin betterfdm --bin betterfdmd
+      - name: Package Windows ZIP
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           $tag = "${{ steps.meta.outputs.tag }}"
-          $target = "${{ matrix.target }}"
-          $stage = "betterfdm-$tag-$target"
+          $stage = "betterfdm-$tag-x86_64-pc-windows-msvc"
           New-Item -ItemType Directory -Force -Path "$stage\extensions" | Out-Null
-          Copy-Item "target\$target\release\betterfdm.exe" "$stage\"
-          Copy-Item "target\$target\release\betterfdmd.exe" "$stage\"
+          Copy-Item "target\x86_64-pc-windows-msvc\release\BetterFDM.exe" "$stage\"
+          Copy-Item "target\x86_64-pc-windows-msvc\release\betterfdm.exe" "$stage\"
+          Copy-Item "target\x86_64-pc-windows-msvc\release\betterfdmd.exe" "$stage\"
           Copy-Item "LICENSE", "README.md", "CHANGELOG.md" "$stage\"
           Copy-Item -Recurse "extensions\chromium" "$stage\extensions\"
           Compress-Archive -Path "$stage\*" -DestinationPath "$stage.zip" -Force
-
       - uses: actions/upload-artifact@v4
         with:
-          name: betterfdm-${{ matrix.target }}
-          path: betterfdm-${{ steps.meta.outputs.tag }}-${{ matrix.target }}.${{ matrix.ext }}
+          name: betterfdm-x86_64-pc-windows-msvc
+          path: betterfdm-${{ steps.meta.outputs.tag }}-x86_64-pc-windows-msvc.zip
           if-no-files-found: error
 
-  publish:
-    name: Publish Release Assets
-    needs: build
+  build-linux:
+    name: Build (Linux x86_64)
     runs-on: ubuntu-latest
     steps:
       - name: Determine release tag
         id: meta
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG="${{ github.event.inputs.tag }}"
+            echo "tag=${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT"
           else
-            TAG="${GITHUB_REF_NAME}"
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
           fi
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-
       - uses: actions/checkout@v4
         with:
           ref: ${{ steps.meta.outputs.tag }}
+      - name: Install Linux GUI headers
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-linux-x86_64
+      - name: Build release binaries
+        run: cargo build --release --locked --target x86_64-unknown-linux-gnu --bin BetterFDM --bin betterfdm --bin betterfdmd
+      - name: Package Linux tar.gz
+        run: |
+          set -euo pipefail
+          STAGE="betterfdm-${{ steps.meta.outputs.tag }}-x86_64-unknown-linux-gnu"
+          mkdir -p "${STAGE}/extensions"
+          cp target/x86_64-unknown-linux-gnu/release/BetterFDM "${STAGE}/"
+          cp target/x86_64-unknown-linux-gnu/release/betterfdm "${STAGE}/"
+          cp target/x86_64-unknown-linux-gnu/release/betterfdmd "${STAGE}/"
+          cp LICENSE README.md CHANGELOG.md "${STAGE}/"
+          cp -R extensions/chromium "${STAGE}/extensions/"
+          tar -czf "${STAGE}.tar.gz" "${STAGE}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: betterfdm-x86_64-unknown-linux-gnu
+          path: betterfdm-${{ steps.meta.outputs.tag }}-x86_64-unknown-linux-gnu.tar.gz
+          if-no-files-found: error
 
+  build-macos:
+    name: Build (macOS arm64 + x86_64)
+    runs-on: macos-latest
+    steps:
+      - name: Determine release tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "tag=${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.tag }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-macos-universal
+      - name: Build macOS arm64 + x86_64
+        run: |
+          set -euo pipefail
+          for TARGET in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo build --release --locked --target "$TARGET" --bin BetterFDM --bin betterfdm --bin betterfdmd
+            STAGE="betterfdm-${{ steps.meta.outputs.tag }}-${TARGET}"
+            mkdir -p "${STAGE}/extensions"
+            cp "target/${TARGET}/release/BetterFDM" "${STAGE}/"
+            cp "target/${TARGET}/release/betterfdm" "${STAGE}/"
+            cp "target/${TARGET}/release/betterfdmd" "${STAGE}/"
+            cp LICENSE README.md CHANGELOG.md "${STAGE}/"
+            cp -R extensions/chromium "${STAGE}/extensions/"
+            tar -czf "${STAGE}.tar.gz" "${STAGE}"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: betterfdm-macos
+          path: betterfdm-${{ steps.meta.outputs.tag }}-*-apple-darwin.tar.gz
+          if-no-files-found: error
+
+  publish:
+    name: Publish Release Assets
+    needs: [build-windows, build-linux, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Determine release tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "tag=${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.tag }}
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
-
       - name: Generate SHA256SUMS.txt
         working-directory: dist
         run: |
           set -euo pipefail
           sha256sum betterfdm-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
-
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

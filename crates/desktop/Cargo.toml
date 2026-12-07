@@ -1,0 +1,24 @@
+[package]
+name = "betterfdm-desktop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "BetterFDM"
+path = "src/main.rs"
+
+[dependencies]
+betterfdm-core = { path = "../core" }
+betterfdm-daemon = { path = "../daemon" }
+betterfdm-proto = { path = "../proto" }
+eframe = { workspace = true }
+rfd = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+[lints]
+workspace = true

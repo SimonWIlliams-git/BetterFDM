@@ -2,6 +2,15 @@
 
 All notable changes to **BetterFDM** are documented in this file.
 
+## [2.1.0] — Native Desktop App (`BetterFDM`)
+
+### Added
+- **Native 100% Rust Desktop App (`crates/desktop`, binary `BetterFDM`)**:
+  - Built on `eframe`/`egui` + native OS file/folder dialogs (`rfd`) with **zero Electron, zero WebView, zero terminal, and zero Bearer token copy-pasting** — embeds the full `betterfdm-core` engine directly in-process on a background Tokio runtime with zero performance overhead.
+  - Intuitive English UI with 1-click Speed Mode buttons (**Max Speed**, **Balanced**, **Gaming & Calls**), Quick Download bar with native Folder picker, drag & drop `.meta4`/`.txt` import, live throughput sparkline + real-time ETA, one-click **Open Folder**, guided **Update Expired Link** dialog, **Remote ZIP Inspector**, **Smart Delta Update**, **Auto-Sort Rules** presets, and **Settings & Schedules**.
+- **Windows Start Menu Installer (`scripts/install.ps1`) & Cross-Platform Release Packaging**:
+  - Prebuilt release archives now bundle `BetterFDM` (Desktop App) alongside `betterfdm` (CLI) and `betterfdmd` (Daemon), and `install.ps1` automatically creates a **Start Menu shortcut** for instant one-click launch.
+
 ## [2.0.0] — Embedded WebUI, Automation, Browser Companion & IPC v2
 
 ### Added

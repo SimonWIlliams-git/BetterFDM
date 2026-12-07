@@ -1,6 +1,9 @@
-# BetterFDM v2.0
+# BetterFDM v2.1
 
-A next-generation, open-source transfer engine written in **Rust** (`GPL-3.0-or-later`, `unsafe_code = "deny"`, zero OpenSSL) — engineered from the ground up for modern high-bandwidth networks, NVMe SSDs, ephemeral cloud links, and zero-waste transfers.
+A next-generation, open-source **native desktop & CLI transfer engine** written in **100% safe Rust** (`GPL-3.0-or-later`, `unsafe_code = "deny"`, zero OpenSSL, zero Electron) — engineered from the ground up for gigabit networks, NVMe SSDs, ephemeral cloud links, and zero-lag downloads.
+
+## Highlights
+- **Native Desktop App (`BetterFDM`):** Double-click and go — zero terminal, zero tokens, instant startup, native folder picker, 1-click Speed Modes (**Max Speed**, **Balanced**, **Gaming & Calls**), live ETA & sparkline, drag-and-drop Metalink/URL lists, and guided expired-link recovery.
 
 ## Core Architectural Pillars
 
@@ -13,6 +16,7 @@ A next-generation, open-source transfer engine written in **Rust** (`GPL-3.0-or-
 
 ## Workspace Layout
 
+- `crates/desktop` (`BetterFDM`): Native 100% Rust desktop app (`eframe`/`egui` + native OS dialogs, embedded engine, zero Electron/WebView).
 - `crates/core` (`betterfdm-core`): Embeddable transfer engine, FastCDC delta-sync, Metalink v4 parser, smart routing rules, RTT/global pacer, zero-merge storage, and SQLite WAL store.
 - `crates/proto` (`betterfdm-proto`): Shared IPC v2 types and API contracts for daemon, CLI, WebUI, and browser clients.
 - `crates/daemon` (`betterfdmd`): Headless transfer service, queue manager, embedded WebUI, and authenticated HTTP/WS IPC v2 server.
@@ -22,10 +26,11 @@ A next-generation, open-source transfer engine written in **Rust** (`GPL-3.0-or-
 
 ## Install
 
-### Windows (PowerShell — Prebuilt Binary + SHA-256 Verification)
+### Windows (PowerShell — Native Desktop App + Start Menu Shortcut + SHA-256 Verification)
 ```powershell
 irm https://raw.githubusercontent.com/SimonWIlliams-git/BetterFDM/main/scripts/install.ps1 | iex
 ```
+After installing, press the **Windows key** and launch **BetterFDM**!
 
 ### Linux & macOS (Prebuilt Binary + SHA-256 Verification)
 ```sh

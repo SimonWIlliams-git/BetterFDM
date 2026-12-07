@@ -86,9 +86,12 @@ tar -xzf "${TMPDIR}/${ARCHIVE}" -C "$TMPDIR"
 STAGE_DIR="${TMPDIR}/betterfdm-${TAG}-${TARGET}"
 
 mkdir -p "$INSTALL_DIR"
-cp "${STAGE_DIR}/betterfdm" "${INSTALL_DIR}/betterfdm"
-cp "${STAGE_DIR}/betterfdmd" "${INSTALL_DIR}/betterfdmd"
-chmod 0755 "${INSTALL_DIR}/betterfdm" "${INSTALL_DIR}/betterfdmd"
+for bin in BetterFDM betterfdm betterfdmd; do
+  if [ -f "${STAGE_DIR}/${bin}" ]; then
+    cp "${STAGE_DIR}/${bin}" "${INSTALL_DIR}/${bin}"
+    chmod 0755 "${INSTALL_DIR}/${bin}"
+  fi
+done
 
 echo ""
 echo "BetterFDM ${TAG} installed to ${INSTALL_DIR}"
